@@ -1,3 +1,5 @@
+var allVerses = [];
+
 /* ===========================================================
    1) AQUI VAI O TEXTO BRUTO DA BÍBLIA
    =========================================================== */
@@ -31280,6 +31282,209 @@ function render() {
 /* ===========================================================
    8) NAVEGAÇÃO
    =========================================================== */
+
+/**
+ * Função para criar um array linear de todos os versículos
+ * Estrutura: { bookIndex, chapterNum, verseNum, text }
+ */
+function createAllVersesArray() {
+    if (!bibleData || allVerses.length > 0) return;
+
+    bibleData.forEach((book, bookIndex) => {
+        const bookName = book.bookName;
+        book.chapters.forEach((chapter, chapterNum) => {
+            chapter.forEach((verseText, verseIndex) => {
+                allVerses.push({
+                    // O bookIndex é importante para a navegação
+                    bookIndex: bookIndex, 
+                    chapterNum: chapterNum + 1, // Capítulos são 1-based
+                    verseNum: verseIndex + 1, // Versículos são 1-based
+                    bookName: bookName,
+                    text: verseText
+                });
+            });
+        });
+    });
+}
+
+// Chame esta função após o carregamento do JSON da Bíblia.
+// Exemplo: window.onload = function() { loadBibleData(); createAllVersesArray(); setupEventListeners(); }
+
+// Referências DOM
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const closeSearchBtn = document.getElementById('closeSearchBtn');
+const searchResultsFrame = document.getElementById('searchResultsFrame');
+const searchResultsList = document.getElementById('searchResultsList');
+const chapterContainer = document.getElementById('chapterContainer'); // Já deve existir
+
+let lastHighlightedVerse = null;
+
+// =========================================================
+// FUNÇÕES DE BUSCA
+// =========================================================
+
+/**
+ * Realiza a busca em todos os versículos.
+ */
+function performSearch() {
+    const searchTerm = searchInput.value.trim().toLowerCase();
+    
+    // Se o termo de busca estiver vazio, apenas esconde o frame
+    if (searchTerm === "") {
+        searchResultsFrame.style.display = 'none';
+        return;
+    }
+
+    const searchTerms = searchTerm.split(/\s+/).filter(term => term.length > 0);
+    let results = [];
+    let resultIndex = 1;
+
+    // Remove destaque anterior
+    removeHighlight(); 
+    
+    // Filtra os versículos
+    allVerses.forEach(verse => {
+        const verseTextLower = verse.text.toLowerCase();
+        let allTermsFound = true;
+        
+        // Verifica se TODOS os termos de busca estão presentes no versículo
+        searchTerms.forEach(term => {
+            // A busca procura por palavras inteiras (usando regex boundary \b)
+            // Se um dos termos NÃO for encontrado, a flag é definida como false
+            const regex = new RegExp('\\b' + term + '\\b', 'i');
+            if (!regex.test(verseTextLower)) {
+                allTermsFound = false;
+            }
+        });
+
+        if (allTermsFound) {
+            results.push({
+                index: resultIndex++,
+                ...verse
+            });
+        }
+    });
+
+    displaySearchResults(results);
+}
+
+/**
+ * Exibe os resultados na div de resultados.
+ */
+function displaySearchResults(results) {
+    searchResultsList.innerHTML = '';
+
+    if (results.length === 0) {
+        searchResultsList.innerHTML = '<p style="text-align:center;">Nenhum resultado encontrado. Tente termos diferentes.</p>';
+    } else {
+        results.forEach(result => {
+            const resultElement = document.createElement('div');
+            resultElement.classList.add('search-result-item');
+            
+            // Atributos de dados para navegação
+            resultElement.dataset.bookIndex = result.bookIndex;
+            resultElement.dataset.chapterNum = result.chapterNum;
+            resultElement.dataset.verseNum = result.verseNum;
+
+            // Formato de exibição: 0001 "Texto do versículo..." (Livro Capítulo:Versículo)
+            resultElement.innerHTML = `
+                <span class="result-index">${String(result.index).padStart(4, '0')}</span>
+                <span class="result-text">"${result.text}"</span>
+                <span style="font-size:0.9em; color:#555;"> (${result.bookName} ${result.chapterNum}:${result.verseNum})</span>
+            `;
+
+            // Adiciona o evento de clique para navegar
+            resultElement.addEventListener('click', handleResultClick);
+            searchResultsList.appendChild(resultElement);
+        });
+    }
+
+    // Exibe o frame de resultados
+    searchResultsFrame.style.display = 'block';
+    searchResultsFrame.scrollTop = 0; // Volta para o topo
+}
+
+/**
+ * Lida com o clique em um resultado de busca para navegar.
+ */
+function handleResultClick(event) {
+    const item = event.currentTarget;
+    const bookIndex = parseInt(item.dataset.bookIndex);
+    const chapterNum = parseInt(item.dataset.chapterNum);
+    const verseNum = parseInt(item.dataset.verseNum);
+    
+    // 1. Navega para o capítulo (você deve ter uma função para isso)
+    // Supondo que você tem uma função global chamada 'loadChapter'
+    if (typeof loadChapter === 'function') {
+        loadChapter(bookIndex, chapterNum);
+    } else {
+        console.error("Função loadChapter não encontrada. Não é possível navegar.");
+    }
+
+    // 2. Destaca o versículo
+    highlightVerse(verseNum);
+
+    // 3. Fecha o frame de busca (opcional, mas recomendado)
+    closeSearchFrame();
+}
+
+/**
+ * Aplica o destaque no versículo encontrado e rola para ele.
+ */
+function highlightVerse(verseNum) {
+    // Remove o destaque anterior
+    removeHighlight(); 
+    
+    // Encontra o elemento do versículo
+    const verseElement = document.getElementById(`v${verseNum}`);
+    
+    if (verseElement) {
+        verseElement.classList.add('highlighted-verse');
+        lastHighlightedVerse = verseElement;
+        
+        // Rola a tela para o versículo destacado
+        verseElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        // Remove o destaque após 5 segundos (opcional)
+        setTimeout(removeHighlight, 5000); 
+    }
+}
+
+/**
+ * Remove o destaque do versículo anterior.
+ */
+function removeHighlight() {
+    if (lastHighlightedVerse) {
+        lastHighlightedVerse.classList.remove('highlighted-verse');
+        lastHighlightedVerse = null;
+    }
+}
+
+/**
+ * Fecha o frame de busca.
+ */
+function closeSearchFrame() {
+    searchResultsFrame.style.display = 'none';
+    searchInput.value = '';
+}
+
+
+// =========================================================
+// LISTENERS (Adicione ao seu setupEventListeners)
+// =========================================================
+function setupSearchListeners() {
+    searchBtn.addEventListener('click', performSearch);
+    closeSearchBtn.addEventListener('click', closeSearchFrame);
+    
+    // Permite buscar ao pressionar Enter na caixa de texto
+    searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            performSearch();
+        }
+    });
+}
+// Chame setupSearchListeners() no seu setupEventListeners principal.
 
 function updateNavButtons() {
   let prev1 = document.getElementById("prevChapterBtn");
