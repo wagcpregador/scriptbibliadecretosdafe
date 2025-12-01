@@ -1,0 +1,2 @@
+# scriptbibliadecretosdafe
+Script Bíblia Online
