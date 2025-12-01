@@ -1,6 +1,6 @@
 /* ===========================================================
-    1) AQUI VAI O TEXTO BRUTO DA BÍBLIA
-    =========================================================== */
+   1) AQUI VAI O TEXTO BRUTO DA BÍBLIA
+   =========================================================== */
 
 let rawText = `
 0 00 000 000 NO princípio criou Deus os céus e a terra.
@@ -31108,11 +31108,12 @@ let rawText = `
 1 65 021 018 E, se alguém tirar quaisquer palavras do livro desta profecia, Deus tirará a sua parte do livro da vida, e da cidade santa, e das coisas que estão escritas neste livro.
 1 65 021 019 Aquele que testifica estas coisas diz: Certamente cedo venho. Amém. Ora vem, Senhor Jesus.
 1 65 021 020 A graça de nosso Senhor Jesus Cristo seja com todos vós. Amém.
+
 `;
 
 /* ===========================================================
-    2) LISTA DOS 66 LIVROS EM ORDEM TRADICIONAL
-    =========================================================== */
+   2) LISTA DOS 66 LIVROS EM ORDEM TRADICIONAL
+   =========================================================== */
 
 const bookNames = {
 "00":"Gênesis","01":"Êxodo","02":"Levítico","03":"Números","04":"Deuteronômio",
@@ -31131,430 +31132,248 @@ const bookNames = {
 "63":"3 João","64":"Judas","65":"Apocalipse"
 };
 
+//const bookOrder = Object.keys(bookNames); // ordem exata
 const bookOrder = [
-    "00","01","02","03","04","05","06","07","08","09",
-    "10","11","12","13","14","15","16","17","18","19",
-    "20","21","22","23","24","25","26","27","28","29",
-    "30","31","32","33","34","35","36","37","38",
-    "39","40","41","42","43","44","45","46","47","48",
-    "49","50","51","52","53","54","55","56","57","58",
-    "59","60","61","62","63","64","65"
+  "00","01","02","03","04","05","06","07","08","09",
+  "10","11","12","13","14","15","16","17","18","19",
+  "20","21","22","23","24","25","26","27","28","29",
+  "30","31","32","33","34","35","36","37","38",
+  "39","40","41","42","43","44","45","46","47","48",
+  "49","50","51","52","53","54","55","56","57","58",
+  "59","60","61","62","63","64","65"
 ];
 
-// Estrutura principal da Bíblia (por livro e capítulo)
-let bibleArray = {}; 
+let bibleData = {};
 for (let code in bookNames)
-    bibleArray[code] = { name: bookNames[code], chapters: {} };
-
-// Array linear para a busca global
-let allVerses = []; 
+  bibleData[code] = { name: bookNames[code], chapters: {} };
 
 /* ===========================================================
-    3) PROCESSA O TEXTO E CRIA A ARRAY DE BUSCA
-    =========================================================== */
+   3) PROCESSA O TEXTO
+   =========================================================== */
 
 rawText.split(/\r?\n/).forEach(line => {
-    line = line.trim();
-    if (!line) return;
+  line = line.trim();
+  if (!line) return;
 
-    let p = line.split(/\s+/);
-    if (p.length < 5) return;
+  let p = line.split(/\s+/);
+  if (p.length < 5) return;
 
-    let bookCode = p[1];
-    let chap = parseInt(p[2]) + 1;
-    let vers = parseInt(p[3]) + 1;
-    let text = p.slice(4).join(" ");
-    let bookName = bookNames[bookCode];
+  let book = p[1];
+  let chap = parseInt(p[2]) + 1;
+  let vers = parseInt(p[3]) + 1;
+  let text = p.slice(4).join(" ");
 
-    // Cria a estrutura para a renderização (bibleArray)
-    if (!bibleArray[bookCode].chapters[chap])
-        bibleArray[bookCode].chapters[chap] = [];
+  if (!bibleData[book].chapters[chap])
+    bibleData[book].chapters[chap] = [];
 
-    bibleArray[bookCode].chapters[chap].push({
-        verse: vers,
-        text: text
-    });
-    
-    // Cria a estrutura para a busca (allVerses)
-    allVerses.push({
-        bookCode: bookCode,
-        bookName: bookName,
-        chapterNum: chap,
-        verseNum: vers,
-        text: text
-    });
+  bibleData[book].chapters[chap].push({
+    verse: vers,
+    text: text
+  });
 });
 
-
 /* ===========================================================
-    4) ESTADO PRINCIPAL
-    =========================================================== */
+   4) ESTADO
+   =========================================================== */
 
 let state = {
-    bookCode: "00",
-    chapter: 1,
-    fontSize: 16,
-    fontStep: 5
+  bookCode: "00",
+  chapter: 1,
+  fontSize: 16,
+  fontStep: 5
 };
 
 /* ===========================================================
-    5) UTILITÁRIOS GERAIS
-    =========================================================== */
+   5) UTILITÁRIOS
+   =========================================================== */
 
 function lastChapter(code) {
-    let arr = Object.keys(bibleArray[code].chapters).map(Number);
-    return arr.length ? Math.max(...arr) : 1;
+  let arr = Object.keys(bibleData[code].chapters).map(Number);
+  return arr.length ? Math.max(...arr) : 1;
 }
 
 function escapeHtml(s) {
-    return s.replace(/&/g,"&amp;")
-            .replace(/</g,"&lt;")
-            .replace(/>/g,"&gt;");
+  return s.replace(/&/g,"&amp;")
+          .replace(/</g,"&lt;")
+          .replace(/>/g,"&gt;");
 }
 
 function scrollToTop() {
-    const firstVerse = document.querySelector(".headerBB");
-    if (firstVerse) {
-        firstVerse.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+  // procura o primeiro versículo do capítulo renderizado
+  const firstVerse = document.querySelector(".headerBB");
+
+  if (firstVerse) {
+    // rola suavemente até o primeiro versículo
+    firstVerse.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else {
+    // fallback caso algo dê errado
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
-let lastHighlightedVerse = null; // Estado para o destaque da busca
-const highlightDuration = 5000; // 5 segundos de destaque
-
 /* ===========================================================
-    6) POPULAR DROPDOWNS
-    =========================================================== */
+   6) POPULAR DROPDOWNS
+   =========================================================== */
 
 function fillBookDropdowns() {
-    let s1 = document.getElementById("bookSelect");
-    let s2 = document.getElementById("bookSelect2");
+  let s1 = document.getElementById("bookSelect");
+  let s2 = document.getElementById("bookSelect2");
 
-    s1.innerHTML = "";
-    s2.innerHTML = "";
+  s1.innerHTML = "";
+  s2.innerHTML = "";
 
-    for (let code of bookOrder) {
-        s1.add(new Option(bookNames[code], code));
-        s2.add(new Option(bookNames[code], code));
-    }
+  for (let code of bookOrder) {
+    s1.add(new Option(bookNames[code], code));
+    s2.add(new Option(bookNames[code], code));
+  }
 
-    s1.value = state.bookCode;
-    s2.value = state.bookCode;
+  s1.value = state.bookCode;
+  s2.value = state.bookCode;
 }
 
 function fillChapterDropdowns() {
-    let c1 = document.getElementById("chapterSelect");
-    let c2 = document.getElementById("chapterSelect2");
+  let c1 = document.getElementById("chapterSelect");
+  let c2 = document.getElementById("chapterSelect2");
 
-    c1.innerHTML = "";
-    c2.innerHTML = "";
+  c1.innerHTML = "";
+  c2.innerHTML = "";
 
-    let max = lastChapter(state.bookCode);
-    for (let i = 1; i <= max; i++) {
-        c1.add(new Option(i, i));
-        c2.add(new Option(i, i));
-    }
+  let max = lastChapter(state.bookCode);
+  for (let i = 1; i <= max; i++) {
+    c1.add(new Option(i, i));
+    c2.add(new Option(i, i));
+  }
 
-    c1.value = state.chapter;
-    c2.value = state.chapter;
+  c1.value = state.chapter;
+  c2.value = state.chapter;
 }
 
 /* ===========================================================
-    7) RENDERIZAR CAPÍTULO E NAVEGAÇÃO INTERNA
-    =========================================================== */
+   7) RENDERIZAR CAPÍTULO
+   =========================================================== */
 
-/**
- * Função principal para renderizar o capítulo.
- * Pode receber um versículo para ser destacado (busca).
- */
-function render(verseToHighlight = null) {
-    fillBookDropdowns();
-    fillChapterDropdowns();
+function render() {
+  fillBookDropdowns();
+  fillChapterDropdowns();
 
-    document.getElementById("chapterTitle").textContent =
-        bookNames[state.bookCode] + " - " + state.chapter;
+  document.getElementById("chapterTitle").textContent =
+    bookNames[state.bookCode] + " - " + state.chapter;
 
-    let chapterDiv = document.getElementById("chapterContainer");
-    chapterDiv.style.fontSize = state.fontSize + "px";
-    chapterDiv.style.fontFamily =
-        document.getElementById("fontSelect").value + ", sans-serif";
+  let chapterDiv = document.getElementById("chapterContainer");
+  chapterDiv.style.fontSize = state.fontSize + "px";
+  chapterDiv.style.fontFamily =
+    document.getElementById("fontSelect").value + ", sans-serif";
 
-    let verses = bibleArray[state.bookCode].chapters[state.chapter] || [];
+  let verses = bibleData[state.bookCode].chapters[state.chapter] || [];
 
-    let html = "";
-    verses.forEach(v => {
-        // CORREÇÃO: Adicionando ID necessário para o destaque da busca
-        html += `<div id="v${v.verse}"><span class='verse-num'>${v.verse}</span>${escapeHtml(v.text)}</div>`;
-    });
+  let html = "";
+  verses.forEach(v => {
+    html += "<div><span class='verse-num'>" + v.verse +
+            "</span>" + escapeHtml(v.text) + "</div>";
+  });
 
-    chapterDiv.innerHTML = html;
+  chapterDiv.innerHTML = html;
 
-    updateNavButtons();
-    
-    // Lógica de destaque após a renderização
-    if (verseToHighlight) {
-        highlightVerse(verseToHighlight);
-    }
-}
-
-/**
- * Função para ser chamada externamente (pela busca) para carregar o capítulo.
- */
-function loadChapter(bookCode, chapterNum) {
-    state.bookCode = bookCode;
-    state.chapter = chapterNum;
-    // O render() será chamado pela função que trata o clique na busca
+  updateNavButtons();
 }
 
 /* ===========================================================
-    8) NAVEGAÇÃO DE CAPÍTULO
-    =========================================================== */
+   8) NAVEGAÇÃO
+   =========================================================== */
 
 function updateNavButtons() {
-    let prev1 = document.getElementById("prevChapterBtn");
-    let prev2 = document.getElementById("prevChapterBtn2");
-    let next1 = document.getElementById("nextChapterBtn");
-    let next2 = document.getElementById("nextChapterBtn2");
+  let prev1 = document.getElementById("prevChapterBtn");
+  let prev2 = document.getElementById("prevChapterBtn2");
+  let next1 = document.getElementById("nextChapterBtn");
+  let next2 = document.getElementById("nextChapterBtn2");
 
-    let idx = bookOrder.indexOf(state.bookCode);
-    let firstBook = idx === 0 && state.chapter === 1;
-    let lastBook  = idx === bookOrder.length - 1 &&
-                    state.chapter === lastChapter(state.bookCode);
+  let idx = bookOrder.indexOf(state.bookCode);
+  let firstBook = idx === 0 && state.chapter === 1;
+  let lastBook  = idx === bookOrder.length - 1 &&
+                  state.chapter === lastChapter(state.bookCode);
 
-    prev1.disabled = firstBook;
-    prev2.disabled = firstBook;
-    next1.disabled = lastBook;
-    next2.disabled = lastBook;
+  prev1.disabled = firstBook;
+  prev2.disabled = firstBook;
+  next1.disabled = lastBook;
+  next2.disabled = lastBook;
 }
 
 function goNext() {
-    let last = lastChapter(state.bookCode);
+  let last = lastChapter(state.bookCode);
 
-    if (state.chapter < last) {
-        state.chapter++;
-    } else {
-        let idx = bookOrder.indexOf(state.bookCode);
-        if (idx < bookOrder.length - 1) {
-            state.bookCode = bookOrder[idx + 1];
-            state.chapter = 1;
-        }
+  if (state.chapter < last) {
+    state.chapter++;
+  } else {
+    let idx = bookOrder.indexOf(state.bookCode);
+    if (idx < bookOrder.length - 1) {
+      state.bookCode = bookOrder[idx + 1];
+      state.chapter = 1;
     }
-    render();
-    scrollToTop();
+  }
+  render();
+  scrollToTop();
 }
 
 function goPrev() {
-    if (state.chapter > 1) {
-        state.chapter--;
-    } else {
-        let idx = bookOrder.indexOf(state.bookCode);
-        if (idx > 0) {
-            state.bookCode = bookOrder[idx - 1];
-            state.chapter = lastChapter(state.bookCode);
-        }
+  if (state.chapter > 1) {
+    state.chapter--;
+  } else {
+    let idx = bookOrder.indexOf(state.bookCode);
+    if (idx > 0) {
+      state.bookCode = bookOrder[idx - 1];
+      state.chapter = lastChapter(state.bookCode);
     }
-    render();
-    scrollToTop();
+  }
+  render();
+  scrollToTop();
 }
 
 /* ===========================================================
-    9) LÓGICA DE BUSCA
-    =========================================================== */
+   9) EVENTOS
+   =========================================================== */
 
-const searchInput = document.getElementById('searchInput');
-const searchBtn = document.getElementById('searchBtn');
-const closeSearchBtn = document.getElementById('closeSearchBtn');
-const searchResultsFrame = document.getElementById('searchResultsFrame');
-const searchResultsList = document.getElementById('searchResultsList');
-
-function performSearch() {
-    const searchTerm = searchInput.value.trim().toLowerCase();
-    
-    if (searchTerm === "") {
-        closeSearchFrame();
-        return;
-    }
-
-    const searchTerms = searchTerm.split(/\s+/).filter(term => term.length > 0);
-    let results = [];
-    let resultIndex = 1;
-    
-    // Remove destaque de uma busca anterior
-    removeHighlight(); 
-    
-    allVerses.forEach(verse => {
-        const verseTextLower = verse.text.toLowerCase();
-        let allTermsFound = true;
-        
-        // Verifica se TODOS os termos de busca estão presentes (palavras inteiras)
-        searchTerms.forEach(term => {
-            // Regex para buscar palavra inteira (\b) e ser insensível a caixa (i)
-            const regex = new RegExp('\\b' + term + '\\b', 'i');
-            if (!regex.test(verseTextLower)) {
-                allTermsFound = false;
-            }
-        });
-
-        if (allTermsFound) {
-            results.push({
-                index: resultIndex++,
-                ...verse
-            });
-        }
-    });
-
-    displaySearchResults(results);
-}
-
-function displaySearchResults(results) {
-    searchResultsList.innerHTML = '';
-
-    if (results.length === 0) {
-        searchResultsList.innerHTML = '<p style="text-align:center;">Nenhum resultado encontrado. Tente termos diferentes.</p>';
-    } else {
-        results.forEach(result => {
-            const resultElement = document.createElement('div');
-            resultElement.classList.add('search-result-item');
-            
-            // Atributos de dados para navegação
-            resultElement.dataset.bookCode = result.bookCode;
-            resultElement.dataset.chapterNum = result.chapterNum;
-            resultElement.dataset.verseNum = result.verseNum;
-
-            // Formato de exibição
-            resultElement.innerHTML = `
-                <span class="result-index">${String(result.index).padStart(4, '0')}</span>
-                <span class="result-text">"${result.text}"</span>
-                <span style="font-size:0.9em; color:#555;"> (${result.bookName} ${result.chapterNum}:${result.verseNum})</span>
-            `;
-
-            resultElement.addEventListener('click', handleResultClick);
-            searchResultsList.appendChild(resultElement);
-        });
-    }
-
-    searchResultsFrame.style.display = 'block';
-    searchResultsFrame.scrollTop = 0; 
-}
-
-function handleResultClick(event) {
-    const item = event.currentTarget;
-    const bookCode = item.dataset.bookCode;
-    const chapterNum = parseInt(item.dataset.chapterNum);
-    const verseNum = parseInt(item.dataset.verseNum);
-    
-    // 1. Atualiza o estado e carrega o capítulo
-    state.bookCode = bookCode;
-    state.chapter = chapterNum;
-    
-    // 2. Renderiza o capítulo e chama o destaque
-    render(verseNum); 
-
-    // 3. Fecha o frame de busca
-    closeSearchFrame();
-    
-    // 4. Rola para o topo do capítulo (o destaque fará o scroll para o versículo)
-    scrollToTop(); 
-}
-
-function highlightVerse(verseNum) {
-    removeHighlight(); 
-    
-    // O ID deve ser 'v' + número do versículo
-    const verseElement = document.getElementById(`v${verseNum}`); 
-    
-    if (verseElement) {
-        // Aplica a classe de destaque (CSS definido no HTML)
-        verseElement.classList.add('highlighted-verse');
-        lastHighlightedVerse = verseElement;
-        
-        // Rola a tela para o versículo
-        verseElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-        // Remove o destaque após o tempo definido
-        setTimeout(removeHighlight, highlightDuration); 
-    }
-}
-
-function removeHighlight() {
-    if (lastHighlightedVerse) {
-        lastHighlightedVerse.classList.remove('highlighted-verse');
-        lastHighlightedVerse = null;
-    }
-}
-
-function closeSearchFrame() {
-    searchResultsFrame.style.display = 'none';
-    searchInput.value = '';
-}
-
-
-/* ===========================================================
-    10) EVENTOS
-    =========================================================== */
-
-// Eventos de Navegação
 document.getElementById("nextChapterBtn").onclick = goNext;
 document.getElementById("nextChapterBtn2").onclick = goNext;
 document.getElementById("prevChapterBtn").onclick = goPrev;
 document.getElementById("prevChapterBtn2").onclick = goPrev;
 
-// Eventos de Fonte
-document.getElementById("fontSelect").onchange = () => render();
+document.getElementById("fontSelect").onchange = render;
 document.getElementById("increaseFont").onclick = () => {
-    state.fontSize += state.fontStep;
-    render();
+  state.fontSize += state.fontStep;
+  render();
 };
 document.getElementById("decreaseFont").onclick = () => {
-    state.fontSize = Math.max(8, state.fontSize - state.fontStep);
-    render();
+  state.fontSize = Math.max(8, state.fontSize - state.fontStep);
+  render();
 };
 
-// Eventos de Dropdown (Livro)
 document.getElementById("bookSelect").onchange = function() {
-    state.bookCode = this.value;
-    state.chapter = 1;
-    render();
-    scrollToTop();
+  state.bookCode = this.value;
+  state.chapter = 1;
+  render();
+  scrollToTop();
 };
 document.getElementById("bookSelect2").onchange = function() {
-    state.bookCode = this.value;
-    state.chapter = 1;
-    render();
-    scrollToTop();
+  state.bookCode = this.value;
+  state.chapter = 1;
+  render();
+  scrollToTop();
 };
 
-// Eventos de Dropdown (Capítulo)
 document.getElementById("chapterSelect").onchange = function() {
-    state.chapter = parseInt(this.value);
-    render();
-    scrollToTop();
+  state.chapter = parseInt(this.value);
+  render();
+  scrollToTop();
 };
 document.getElementById("chapterSelect2").onchange = function() {
-    state.chapter = parseInt(this.value);
-    render();
-    scrollToTop();
+  state.chapter = parseInt(this.value);
+  render();
+  scrollToTop();
 };
 
-// Eventos de Busca
-document.getElementById("searchBtn").onclick = performSearch;
-document.getElementById("closeSearchBtn").onclick = closeSearchFrame;
-
-document.getElementById("searchInput").addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        performSearch();
-    }
-});
-
-
 /* ===========================================================
-    11) INICIAR
-    =========================================================== */
-
-// As estruturas de dados (bibleArray e allVerses) são criadas automaticamente 
-// durante a execução inicial do script (Seção 3).
+   10) INICIAR
+   =========================================================== */
 
 fillBookDropdowns();
 render();
